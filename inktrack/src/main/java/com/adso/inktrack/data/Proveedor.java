@@ -1,89 +1,122 @@
-package com.adso.inktrack.data;
+package ModuloProveedores;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import java.util.ArrayList;
+import java.util.List;
 
-@Entity
-public class Proveedor extends AbstractEntity {
+public class Proveedor {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
-    @Column(nullable = false)
+    private String idProveedor;
+    private String nit;
     private String nombre;
-
-    @Column(nullable = false)
-    private String empresa;
-
-    @Column(nullable = false, unique = true)
-    private String email;
-
-    @Column(nullable = false)
-    private String telefono;
-
-    @Column(length = 500)
     private String direccion;
+    private String telefono;
+    private String email;
+    private List<String> productosSuministra;
+    private String diaVisita;
+    private List<Pedido> historialPedidos;
 
-    @Column(nullable = false)
-    private Boolean activo;
-
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public String getNombre() {
-        return nombre;
-    }
-
-    public void setNombre(String nombre) {
+    public Proveedor(String idProveedor, String nit, String nombre, String direccion, String telefono, String email, String diaVisita) {
+        this.idProveedor = idProveedor;
+        this.nit = nit;
         this.nombre = nombre;
-    }
-
-    public String getEmpresa() {
-        return empresa;
-    }
-
-    public void setEmpresa(String empresa) {
-        this.empresa = empresa;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public String getTelefono() {
-        return telefono;
-    }
-
-    public void setTelefono(String telefono) {
-        this.telefono = telefono;
-    }
-
-    public String getDireccion() {
-        return direccion;
-    }
-
-    public void setDireccion(String direccion) {
         this.direccion = direccion;
+        this.telefono = telefono;
+        this.email = email;
+        this.diaVisita = diaVisita;
+        this.productosSuministra = new ArrayList<>();
+        this.historialPedidos = new ArrayList<>();
     }
 
-    public Boolean getActivo() {
-        return activo;
+    // Getters
+    public String getId() { return idProveedor; }
+    public String getNit() { return nit; }
+    public String getNombre() { return nombre; }
+    public String getDireccion() { return direccion; }
+    public String getTelefono() { return telefono; }
+    public String getEmail() { return email; }
+    public String getDiaVisita() { return diaVisita; }
+
+    // Setters con validaciones
+    public void setNit(String nuevoNit) {
+        if (nuevoNit == null || nuevoNit.trim().isEmpty()) {
+            System.out.println("Error: El NIT no puede estar vacío.");
+        } else {
+            this.nit = nuevoNit;
+            System.out.println("NIT del ID " + getId() + " actualizado.");
+        }
     }
 
-    public void setActivo(Boolean activo) {
-        this.activo = activo;
+    public void setNombre(String nuevoNombre) {
+        if (nuevoNombre == null || nuevoNombre.trim().isEmpty()) {
+            System.out.println("Error: El nombre no puede estar vacío.");
+        } else {
+            this.nombre = nuevoNombre;
+            System.out.println("Nombre del ID " + getId() + " actualizado.");
+        }
+    }
+
+    public void setDireccion(String nuevaDireccion) {
+        if (nuevaDireccion == null || nuevaDireccion.trim().isEmpty()) {
+            System.out.println("Error: La dirección no puede estar vacía.");
+        } else {
+            this.direccion = nuevaDireccion;
+            System.out.println("Dirección del ID " + getId() + " actualizada.");
+        }
+    }
+
+    public void setTelefono(String nuevoTelefono) {
+        if (nuevoTelefono == null || !nuevoTelefono.matches("\\d+")) {
+            System.out.println("Error: El teléfono debe contener solo números.");
+        } else {
+            this.telefono = nuevoTelefono;
+            System.out.println("Teléfono del ID " + getId() + " actualizado.");
+        }
+    }
+
+    public void setEmail(String nuevoEmail) {
+        if (nuevoEmail == null || !nuevoEmail.contains("@") || !nuevoEmail.contains(".")) {
+            System.out.println("Error: El email no es válido.");
+        } else {
+            this.email = nuevoEmail;
+            System.out.println("Email del ID " + getId() + " actualizado.");
+        }
+    }
+
+    public void agregarProducto(String nombreProducto) {
+        this.productosSuministra.add(nombreProducto);
+        System.out.println("Producto '" + nombreProducto + "' añadido al proveedor " + getNombre() + ".");
+    }
+
+    public void eliminarProducto(String nombreProducto) {
+        if (this.productosSuministra.contains(nombreProducto)) {
+            this.productosSuministra.remove(nombreProducto);
+            System.out.println("Producto '" + nombreProducto + "' eliminado del proveedor " + getNombre() + ".");
+        } else {
+            System.out.println("Error: El producto '" + nombreProducto + "' no está asociado al proveedor " + getNombre() + ".");
+        }
+    }
+
+    // Métodos para el historial
+    public void registrarPedido(String pedidoTexto) {
+        Pedido nuevoPedido = new Pedido(pedidoTexto, "Pendiente");
+        this.historialPedidos.add(nuevoPedido);
+    }
+
+    public List<Pedido> getHistorialCompleto() {
+        return this.historialPedidos;
+    }
+
+    public boolean actualizarEstadoPedido(int indice, String nuevoEstado) {
+        if (indice >= 0 && indice < this.historialPedidos.size()) {
+            this.historialPedidos.get(indice).setEstado(nuevoEstado);
+            return true;
+        }
+        return false;
+    }
+
+    // Método toString sin @Override
+    public String toString() {
+        return "Proveedor: " + getNombre() + " (NIT: " + getNit() + ", Dir: " + getDireccion() +
+                ", Tel: " + getTelefono() + ", Email: " + getEmail() + ", Visita: " + getDiaVisita() + ")";
     }
 }
