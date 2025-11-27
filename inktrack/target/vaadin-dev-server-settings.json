@@ -1,0 +1,18 @@
+{
+  "frontendFolder": "E:/Projects/Inktrac_Java/inktrack/inktrack/./src/main/frontend",
+  "themeFolder": "themes",
+  "themeResourceFolder": "E:/Projects/Inktrac_Java/inktrack/inktrack/./src/main/frontend/generated/jar-resources",
+  "staticOutput": "E:/Projects/Inktrac_Java/inktrack/inktrack/target/classes/META-INF/VAADIN/webapp/VAADIN/static",
+  "generatedFolder": "generated",
+  "statsOutput": "E:\\Projects\\Inktrac_Java\\inktrack\\inktrack\\target\\classes\\META-INF\\VAADIN\\config",
+  "frontendBundleOutput": "E:\\Projects\\Inktrac_Java\\inktrack\\inktrack\\target\\classes\\META-INF\\VAADIN\\webapp",
+  "devBundleOutput": "E:/Projects/Inktrac_Java/inktrack/inktrack/target/dev-bundle/webapp",
+  "devBundleStatsOutput": "E:/Projects/Inktrac_Java/inktrack/inktrack/target/dev-bundle/config",
+  "i18nOutput": "target/classes/vaadin-i18n",
+  "jarResourcesFolder": "E:/Projects/Inktrac_Java/inktrack/inktrack/./src/main/frontend/generated/jar-resources",
+  "themeName": "inktrack",
+  "clientServiceWorkerSource": "E:\\Projects\\Inktrac_Java\\inktrack\\inktrack\\target\\sw.ts",
+  "pwaEnabled": false,
+  "offlineEnabled": false,
+  "offlinePath": "'offline.html'"
+}
