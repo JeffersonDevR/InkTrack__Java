@@ -1,25 +1,16 @@
 package com.adso.inktrack.infrastructure.adapter.out;
+
 import com.adso.inktrack.domain.model.Client;
-
-import java.util.List;
-
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.stereotype.Repository;
 
-public interface ClientRepository
-                extends JpaRepository<Client, Long>,
-                JpaSpecificationExecutor<Client> {
+import java.math.BigDecimal;
 
-        public List<Client> findByActivo(Boolean activo);
+@Repository
+public interface ClientRepository extends JpaRepository<Client, Long>, JpaSpecificationExecutor<Client> {
 
-        public List<Client> findByNombre(String nombre);
-
-        public List<Client> findByApellido(String apellido);
-
-        public List<Client> findByEmail(String email);
-
-        public List<Client> findByTelefono(String telefono);
-
-        @org.springframework.data.jpa.repository.Query("SELECT COALESCE(SUM(c.deuda), 0) FROM Client c")
-        java.math.BigDecimal sumTotalDeuda();
+    @Query("SELECT COALESCE(SUM(c.debt), 0) FROM Client c")
+    BigDecimal sumTotalDebt();
 }

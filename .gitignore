@@ -1,0 +1,10 @@
+.vscode/settings.json
+.vscode/settings.json
+inktrack/src/main/frontend/generated/routes.tsx
+inktrack/src/main/frontend/generated/flow/Flow.tsx
+inktrack/src/main/frontend/generated/jsx-dev-transform/jsx-runtime.ts
+inktrack/src/main/frontend/generated/jsx-dev-transform/jsx-dev-runtime.ts
+inktrack/src/main/frontend/generated/jsx-dev-transform/index.ts
+inktrack/src/main/frontend/generated/flow/generated-flow-webcomponent-imports.js
+inktrack/src/main/frontend/generated/flow/generated-flow-imports.js
+inktrack/src/main/frontend/generated/vaadin.ts

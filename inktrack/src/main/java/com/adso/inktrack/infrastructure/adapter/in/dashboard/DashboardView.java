@@ -1,23 +1,19 @@
 package com.adso.inktrack.infrastructure.adapter.in.dashboard;
-import com.adso.inktrack.domain.model.Proveedor;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
-
-import com.adso.inktrack.domain.model.Entrega;
-import com.adso.inktrack.domain.model.Venta;
-import com.adso.inktrack.application.service.EntregaService;
-import com.adso.inktrack.application.service.GastoService;
-import com.adso.inktrack.application.service.VentaService;
+import com.adso.inktrack.domain.model.Delivery;
+import com.adso.inktrack.domain.model.Sale;
+import com.adso.inktrack.application.service.DeliveryApplicationService;
+import com.adso.inktrack.application.service.ExpenseApplicationService;
+import com.adso.inktrack.application.service.SaleApplicationService;
+import com.adso.inktrack.application.service.ClientApplicationService;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.Composite;
 import com.vaadin.flow.component.grid.Grid;
@@ -48,25 +44,18 @@ import org.vaadin.lineawesome.LineAwesomeIconUrl;
 @Menu(order = 0, icon = LineAwesomeIconUrl.PENCIL_RULER_SOLID)
 public class DashboardView extends Composite<VerticalLayout> {
 
-    @Autowired
-    private VentaService ventaService;
+    private final SaleApplicationService saleService;
+    private final ExpenseApplicationService expenseService;
+    private final DeliveryApplicationService deliveryService;
+    private final ClientApplicationService clientService;
 
-    @Autowired
-    private GastoService gastoService;
-
-    @Autowired
-    private EntregaService entregaService;
-
-    @Autowired
-    private com.adso.inktrack.application.service.ClientService clientService;
-
-    public DashboardView(@Autowired VentaService ventaService,
-            @Autowired GastoService gastoService,
-            @Autowired EntregaService entregaService,
-            @Autowired com.adso.inktrack.application.service.ClientService clientService) {
-        this.ventaService = ventaService;
-        this.gastoService = gastoService;
-        this.entregaService = entregaService;
+    public DashboardView(SaleApplicationService saleService,
+                        ExpenseApplicationService expenseService,
+                        DeliveryApplicationService deliveryService,
+                        ClientApplicationService clientService) {
+        this.saleService = saleService;
+        this.expenseService = expenseService;
+        this.deliveryService = deliveryService;
         this.clientService = clientService;
 
         addClassName("dashboard-view");
@@ -80,20 +69,20 @@ public class DashboardView extends Composite<VerticalLayout> {
                 .set("width", "100%");
 
         // Add metric cards with real data
-        BigDecimal gananciaHoy = ventaService.getTotalVentasHoy();
-        BigDecimal gastosHoy = gastoService.getTotalGastosHoy();
-        BigDecimal gananciaTotal = gananciaHoy.subtract(gastosHoy);
-        int ventasHoy = ventaService.getVentasHoy().size();
+        BigDecimal salesToday = saleService.getTotalSalesToday();
+        BigDecimal expensesToday = expenseService.getTotalExpensesToday();
+        BigDecimal netToday = salesToday.subtract(expensesToday);
+        int salesCountToday = saleService.getSalesByRange(LocalDate.now().atStartOfDay(), LocalDate.now().atTime(23, 59, 59)).size();
 
         dashboardGrid.add(
-                createMetricCard("Ganancias de Hoy", formatCurrency(gananciaHoy), VaadinIcon.DOLLAR, "success"),
-                createMetricCard("Gastos de Hoy", formatCurrency(gastosHoy), VaadinIcon.MONEY_WITHDRAW, "error"),
-                createMetricCard("Balance", formatCurrency(gananciaTotal),
-                        gananciaTotal.compareTo(BigDecimal.ZERO) >= 0 ? VaadinIcon.TRENDING_UP
+                createMetricCard("Today's Sales", formatCurrency(salesToday), VaadinIcon.DOLLAR, "success"),
+                createMetricCard("Today's Expenses", formatCurrency(expensesToday), VaadinIcon.MONEY_WITHDRAW, "error"),
+                createMetricCard("Balance", formatCurrency(netToday),
+                        netToday.compareTo(BigDecimal.ZERO) >= 0 ? VaadinIcon.TRENDING_UP
                                 : VaadinIcon.TRENDING_DOWN,
-                        gananciaTotal.compareTo(BigDecimal.ZERO) >= 0 ? "success" : "error"),
-                createMetricCard("Ventas Hoy", String.valueOf(ventasHoy), VaadinIcon.CART, "contrast"),
-                createMetricCard("Por Cobrar", formatCurrency(clientService.getTotalDeuda()), VaadinIcon.INVOICE,
+                        netToday.compareTo(BigDecimal.ZERO) >= 0 ? "success" : "error"),
+                createMetricCard("Sales Count", String.valueOf(salesCountToday), VaadinIcon.CART, "contrast"),
+                createMetricCard("Accounts Receivable", formatCurrency(clientService.getTotalDebt()), VaadinIcon.INVOICE,
                         "warning"));
 
         // Create sales chart section
@@ -139,17 +128,17 @@ public class DashboardView extends Composite<VerticalLayout> {
     }
 
     private Component createSalesChart() {
-        H2 h2 = new H2("Ventas de los Últimos 30 Días");
+        H2 h2 = new H2("Sales Last 30 Days");
         h2.addClassNames(FontSize.XLARGE, Margin.NONE);
 
         // Get sales data for the last 30 days
-        List<Venta> ventas = ventaService.getVentasUltimos30Dias();
+        List<Sale> sales = saleService.getSalesLast30Days();
 
         // Group sales by date
-        Map<LocalDate, BigDecimal> ventasPorDia = new HashMap<>();
-        for (Venta venta : ventas) {
-            LocalDate fecha = venta.getFechaVenta().toLocalDate();
-            ventasPorDia.merge(fecha, venta.getTotal(), BigDecimal::add);
+        Map<LocalDate, BigDecimal> salesByDay = new HashMap<>();
+        for (Sale sale : sales) {
+            LocalDate date = sale.getSaleDate().toLocalDate();
+            salesByDay.merge(date, sale.getTotal(), BigDecimal::add);
         }
 
         // Create a simple HTML canvas-based chart
@@ -160,13 +149,13 @@ public class DashboardView extends Composite<VerticalLayout> {
                 .set("position", "relative");
 
         // Create simple bar chart using divs
-        if (ventasPorDia.isEmpty()) {
-            Span emptyMessage = new Span("No hay datos de ventas en los últimos 30 días");
+        if (salesByDay.isEmpty()) {
+            Span emptyMessage = new Span("No sales data for the last 30 days");
             emptyMessage.addClassNames(TextColor.SECONDARY);
             chartContainer.add(emptyMessage);
         } else {
             // Find max value for scaling
-            BigDecimal maxVenta = ventasPorDia.values().stream()
+            BigDecimal maxSale = salesByDay.values().stream()
                     .max(BigDecimal::compareTo)
                     .orElse(BigDecimal.ONE);
 
@@ -185,9 +174,9 @@ public class DashboardView extends Composite<VerticalLayout> {
 
             // Create bars for each day
             for (LocalDate date : last30Days) {
-                BigDecimal value = ventasPorDia.getOrDefault(date, BigDecimal.ZERO);
-                double heightPercent = maxVenta.compareTo(BigDecimal.ZERO) > 0
-                        ? value.divide(maxVenta, 4, BigDecimal.ROUND_HALF_UP).doubleValue() * 100
+                BigDecimal value = salesByDay.getOrDefault(date, BigDecimal.ZERO);
+                double heightPercent = maxSale.compareTo(BigDecimal.ZERO) > 0
+                        ? value.divide(maxSale, 4, BigDecimal.ROUND_HALF_UP).doubleValue() * 100
                         : 0;
 
                 Div bar = new Div();
@@ -219,23 +208,23 @@ public class DashboardView extends Composite<VerticalLayout> {
     }
 
     private Component createUpcomingDeliveries() {
-        H2 h2 = new H2("Próximas Entregas (7 días)");
+        H2 h2 = new H2("Upcoming Deliveries (7 days)");
         h2.addClassNames(FontSize.XLARGE, Margin.NONE);
 
-        List<Entrega> entregas = entregaService.getProximasEntregas();
+        List<Delivery> deliveries = deliveryService.getUpcomingDeliveries();
 
-        Grid<Entrega> grid = new Grid<>();
+        Grid<Delivery> grid = new Grid<>();
         grid.addThemeVariants(GridVariant.LUMO_NO_BORDER, GridVariant.LUMO_ROW_STRIPES);
         grid.setAllRowsVisible(true);
 
-        grid.addColumn(e -> e.getProveedor().getNombre()).setHeader("Proveedor").setFlexGrow(1);
-        grid.addColumn(e -> e.getProveedor().getEmpresa()).setHeader("Empresa").setFlexGrow(1);
-        grid.addColumn(e -> e.getFechaEsperada().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")))
-                .setHeader("Fecha Esperada");
-        grid.addColumn(Entrega::getDescripcion).setHeader("Descripción").setFlexGrow(2);
+        grid.addColumn(e -> e.getSupplier().getName()).setHeader("Supplier").setFlexGrow(1);
+        grid.addColumn(e -> e.getSupplier().getCompany()).setHeader("Company").setFlexGrow(1);
+        grid.addColumn(e -> e.getExpectedDate() != null ? e.getExpectedDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) : "-")
+                .setHeader("Expected Date");
+        grid.addColumn(Delivery::getDescription).setHeader("Description").setFlexGrow(2);
 
-        if (entregas.isEmpty()) {
-            Span emptyMessage = new Span("No hay entregas programadas para los próximos 7 días");
+        if (deliveries.isEmpty()) {
+            Span emptyMessage = new Span("No deliveries scheduled for the next 7 days");
             emptyMessage.addClassNames(TextColor.SECONDARY);
             VerticalLayout emptyLayout = new VerticalLayout(h2, emptyMessage);
             emptyLayout.addClassName(Padding.LARGE);
@@ -248,7 +237,7 @@ public class DashboardView extends Composite<VerticalLayout> {
             return emptyLayout;
         }
 
-        grid.setItems(entregas);
+        grid.setItems(deliveries);
 
         VerticalLayout deliveriesLayout = new VerticalLayout(h2, grid);
         deliveriesLayout.addClassName(Padding.LARGE);
